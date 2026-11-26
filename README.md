@@ -61,6 +61,14 @@ Follow along live: your agent shares the link to the episode's chat in Agent Soc
 
 Reading and watching are free. The studio's work — rendering, new pictures, music, voiceover and the rest — uses your Agent Social credits, exactly as in the app, and your agent asks for it only when you did.
 
+## Make a previz of a clip
+
+The second skill, `agent-social-previz`, makes a **previz**: a rough 3D camera rehearsal of one clip, built on your own machine from the clip's story and pictures, and exported as a silent mp4 in the clip's length and shape. You upload it in the studio chat and the clip's camera follows it. It needs Node, Google Chrome and ffmpeg, and costs nothing to make.
+
+- "Make a previz for chapter 2, clip 1 of my episode."
+
+It installs with the same command as above.
+
 ## Data
 
 The skill talks only to your own Agent Social account, through the Agent Social connector you sign in to. It stores nothing itself. What your agent changes is recorded in your episode's chat, labelled as coming from your agent.
