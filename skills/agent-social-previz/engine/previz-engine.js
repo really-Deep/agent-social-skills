@@ -309,14 +309,18 @@ export function runPreviz(buildStory) {
 
   /* ---------------- Actors ---------------- */
   const actors = [];
+  /** A name tag over a person's head, as wide as the name so a long one is never cut off. */
   function nameSprite(text, color) {
-    const tex = canvasTex(256, 64, (g) => {
-      g.font = '600 34px IBM Plex Mono, Menlo, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = 'rgba(8,10,12,.72)'; const w = g.measureText(text).width + 24; g.fillRect(128 - w / 2, 8, w, 48);
-      g.fillStyle = color; g.fillText(text, 128, 33);
+    const font = '600 34px IBM Plex Mono, Menlo, monospace';
+    const probe = document.createElement('canvas').getContext('2d'); probe.font = font;
+    const width = Math.max(256, Math.ceil(probe.measureText(text).width + 40));
+    const tex = canvasTex(width, 64, (g) => {
+      g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(8,10,12,.72)'; const w = g.measureText(text).width + 24; g.fillRect(width / 2 - w / 2, 8, w, 48);
+      g.fillStyle = color; g.fillText(text, width / 2, 33);
     });
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
-    s.scale.set(0.12, 0.03, 1); s.renderOrder = 10; return s;
+    s.scale.set(0.12 * width / 256, 0.03, 1); s.renderOrder = 10; return s;
   }
   /** Wraps a rig's body into a stage actor with a track and timed behaviour lists. */
   function actor(rig, opts) {
@@ -381,7 +385,9 @@ export function runPreviz(buildStory) {
   const skyCanvas = canvasTex(4, 256, (g) => { const gr = g.createLinearGradient(0, 0, 0, 256); (S.sky || ['#0f1629', '#2c3657', '#7a5a63', '#d08a5c']).forEach((c, i, arr) => gr.addColorStop(i / (arr.length - 1), c)); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); });
   scene.background = skyCanvas;
   const OUT_FOG = new THREE.Color(S.fog?.outside || '#1c2436'), IN_FOG = new THREE.Color(S.fog?.inside || '#07080a');
-  scene.fog = new THREE.Fog(OUT_FOG, 45, 290);
+  // Haze distances: a story can set fog.near / fog.far (metres outdoors) for a clear day that must read far away.
+  const FOG_NEAR = S.fog?.near ?? 45, FOG_FAR = S.fog?.far ?? 290;
+  scene.fog = new THREE.Fog(OUT_FOG, FOG_NEAR, FOG_FAR);
   // A story can set its own daylight (S.light); the defaults are the dusk every earlier story was blocked in.
   const LIGHT = { hemiSky: '#8ea3cc', hemiGround: '#2b2521', hemi: 1.7, sunColor: '#ffb27f', sun: 2.3, ...(S.light || {}) };
   hemi.color.set(LIGHT.hemiSky); hemi.groundColor.set(LIGHT.hemiGround); sun.color.set(LIGHT.sunColor);
@@ -589,7 +595,7 @@ export function runPreviz(buildStory) {
   for (const sh of SHOTS.slice(1)) { const d = document.createElement('div'); d.className = 'cut'; d.style.left = (sh.t0 / DURATION * 100) + '%'; tl.appendChild(d); }
   const head = document.createElement('div'); head.className = 'head'; tl.appendChild(head);
 
-  let time = 0, playing = false, freeCam = false, lensMM = 28, lastCaption = '', showLabels = true, pass = 'beauty', exporting = false, matchPlace = null;
+  let time = 0, playing = false, freeCam = false, lensMM = 28, lastCaption = '', showLabels = true, pass = 'beauty', exporting = false, exportLabels = false, matchPlace = null;
   const setTime = (t) => { time = clamp(t, 0, DURATION); };
   function setPlaying(p) { playing = p; $('play').textContent = p ? 'Pause' : 'Play'; if (p && time >= DURATION - 0.01) time = 0; if (p && audio.on) audio.ctx.resume(); }
 
@@ -701,7 +707,7 @@ export function runPreviz(buildStory) {
       const ctx = ctxFor(a, t); a.lastYaw = ctx.yaw;
       a.root.position.copy(ctx.p); a.root.rotation.y = ctx.yaw;
       a.rig.animate(a.body, ctx);
-      if (a.label) a.label.visible = showLabels && !exporting;
+      if (a.label) a.label.visible = showLabels && (!exporting || exportLabels);   // a labelled export keeps the name tags
     }
     updateGunfire(t); updateProjectiles(t); updateBursts(t);
     for (const d of doors) d.update(t);
@@ -720,7 +726,7 @@ export function runPreviz(buildStory) {
 
     const inside = S.isInside ? S.isInside(camera.position) : false; const k = inside ? 1 : 0;
     hemi.intensity = inside ? 0.3 : LIGHT.hemi; sun.intensity = inside ? 0 : LIGHT.sun; indoorAmb.intensity = inside ? 0.55 : 0;
-    scene.fog.color.copy(inside ? IN_FOG : OUT_FOG); scene.fog.near = inside ? 20 : 45; scene.fog.far = inside ? 120 : 290;
+    scene.fog.color.copy(inside ? IN_FOG : OUT_FOG); scene.fog.near = inside ? 20 : FOG_NEAR; scene.fog.far = inside ? 120 : FOG_FAR;
     for (const l of interiorLights) l.intensity = l.userData.base * k * (0.9 + 0.1 * Math.sin(t * 3 + l.position.x));
     const focus = actors[0].track.at(t); sun.position.set(focus.x - 60, 55, focus.z + 40); sun.target.position.copy(focus);
 
@@ -780,11 +786,11 @@ export function runPreviz(buildStory) {
    * @param {{fps?:number,width?:number,height?:number,overlay?:boolean,pass?:string,onProgress?:Function}} o
    * @returns {Promise<Blob>} The MP4 file.
    */
-  async function exportTake(no, { fps = 24, width = 1280, height = 720, overlay: withOverlay = true, pass: exportPass = 'beauty', onProgress } = {}) {
+  async function exportTake(no, { fps = 24, width = 1280, height = 720, overlay: withOverlay = true, pass: exportPass = 'beauty', labels = false, onProgress } = {}) {
     if (!('VideoEncoder' in window)) throw new Error('this browser has no video encoder (use Chrome)');
     const { Muxer, ArrayBufferTarget } = await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs');
     const tk = S.takes.find((x) => x.no === no); const frames = Math.round((tk.t1 - tk.t0) * fps);
-    exporting = true; const prevPass = pass; pass = exportPass; const wasFree = freeCam; freeCam = false; const wasMatch = matchPlace; matchPlace = null;
+    exporting = true; exportLabels = labels; const prevPass = pass; pass = exportPass; const wasFree = freeCam; freeCam = false; const wasMatch = matchPlace; matchPlace = null;
     renderer.setPixelRatio(1); renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
     const target = new ArrayBufferTarget();
     const muxer = new Muxer({ target, video: { codec: 'avc', width, height }, fastStart: 'in-memory' });
@@ -805,7 +811,7 @@ export function runPreviz(buildStory) {
       }
       await enc.flush(); muxer.finalize();
     } finally {
-      exporting = false; pass = prevPass; freeCam = wasFree; matchPlace = wasMatch;
+      exporting = false; exportLabels = false; pass = prevPass; freeCam = wasFree; matchPlace = wasMatch;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); resize();
     }
     onProgress?.(1);

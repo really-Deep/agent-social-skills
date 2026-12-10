@@ -54,7 +54,7 @@ Make a new folder for this clip, for example `previz-ch2-clip1/`, and copy into 
 
 ### 4. Stage the movement
 
-- Figures **walk, stand, sit and turn**. There are no arm gestures: no pointing, waving, shoving or reaching. Whatever they would do with their hands is the studio's to film.
+- Figures **walk, stand, sit and turn**. A person who is **speaking** moves their hands (`'talk'` pose while they speak, `'point'` where the story has them point) and may walk a few natural steps; nobody stands frozen through a speech. Everyone else keeps their arms still: no waving, shoving or reaching. Someone looking at a person beside them **while walking** turns only shoulders and head a little (`'glanceL'` / `'glanceR'`), never the whole body.
 - Real speed: people walk at about 1.2 to 1.4 metres a second. Work out each walk from the distance and the time it takes.
 - Nobody stands shoulder to shoulder in a row. People set off one after another and walk in a loose, staggered group.
 - Turns take time: set `turnTime: 0.8` in the spec so every turn eases round instead of snapping.
@@ -62,7 +62,9 @@ Make a new folder for this clip, for example `previz-ch2-clip1/`, and copy into 
 
 ### 5. Write one continuous camera
 
-- **One camera path, no cuts, ever.** Write it as moments `{t, pos, look, mm}` in the spec's camera list; it travels between them. Reach a speaker by moving toward them, never by cutting.
+- **One camera path per clip, no cuts.** Write it as moments `{t, pos, look, mm}` in the spec's camera list; it travels between them.
+- **A speaker and someone answering from a crowd are separate clips.** When a scene goes from a speaker on a stage to a person in an audience and back, each is its own clip: a clip of the speaker shows only the speaker, a clip of the person asking is one close shot of them alone (6 to 7 seconds). Never pan across a crowd: every frame of seats the video model has to invent is a chance for the people in them to change.
+- **Keep the whole subject in frame.** A speaker's shot shows their full body, the whole stage and the whole screen or prop behind them, at its real size; nothing is cropped at the edges.
 - When there is a previous clip, the **first moment is exactly the previous clip's last frame**: same position, same direction, same lens. Hold it for about half a second, then move.
 - A calm camera: a 30-second clip has about four or five positions, with slow moves (about half a metre a second). It changes **distance and height**; it never spins, never swings half a circle in a second, never rushes, and it does not visit every view the clip mentions.
 - Keep the path clear of walls, furniture and people.
@@ -85,7 +87,7 @@ Make a new folder for this clip, for example `previz-ch2-clip1/`, and copy into 
 node <this skill's folder>/scripts/export-takes.mjs http://localhost:8123/index.html ./out --name previz-ch2-clip1 --size 1280x720
 ```
 
-Use `--size 1280x720` for 16:9 and `--size 720x1280` for 9:16. The file has no slate, captions, name tags or floor arrows, and no sound track. A 30-second take takes seconds on a normal graphics card; do not force headless mode.
+Use `--size 1280x720` for 16:9 and `--size 720x1280` for 9:16. The file has no slate, captions, name tags or floor arrows, and no sound track. Add `--labels` for a copy that keeps each person's name tag, for reading on a plan page; the upload stays the clean file. It runs hidden, with no Chrome window, and takes about ten seconds for a 30-second clip. Add `--window` only if hidden drawing is too slow on that machine.
 
 ### 8. Check the export at four frames a second
 
@@ -113,10 +115,10 @@ Add "follow it loosely" when the faces and the dialogue matter more than the exa
 
 ## The rules in one place
 
-- One continuous camera, no cuts, ever.
+- One camera path per clip, no cuts; speaker and crowd asker are separate clips, never a pan across the crowd.
 - Start exactly on the previous clip's last frame when there is one.
 - One distinct colour per person; real sitting, crouching and kneeling.
-- Figures walk, stand, sit and turn; no arm gestures.
+- Figures walk, stand, sit and turn; a speaker also moves their hands and may walk a few steps.
 - Staging from the clip's pictures, never bent to suit the camera.
 - Real speed; the clip's exact length; the film's shape.
 - Calm camera: distance and height change, no spin, no rush.

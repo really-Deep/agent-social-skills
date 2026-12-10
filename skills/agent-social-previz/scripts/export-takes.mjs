@@ -10,7 +10,7 @@
  * sound track (the page's video encoder never writes one). One take, one file.
  *
  * Usage:
- *   node export-takes.mjs <page-url> <out-dir> [--name previz] [--size 1280x720] [--fps 24]
+ *   node export-takes.mjs <page-url> <out-dir> [--name previz] [--size 1280x720] [--fps 24] [--window]
  *
  *   <page-url>  The served page, e.g. http://localhost:8123/index.html (serve the folder with
  *               `python3 -m http.server 8123`; a page opened from a file:// path cannot load).
@@ -19,6 +19,10 @@
  *   --size      Width x height in pixels. Use the clip's shape: 1280x720 for 16:9,
  *               720x1280 for 9:16 (default 1280x720).
  *   --fps       Frames per second (default 24).
+ *   --labels    Keep each person's name tag over their head: a copy for reading on a plan page. Leave it
+ *               off for the clean file the creator uploads in the studio chat.
+ *   --window    Open a real (off-screen) Chrome window instead of running hidden. Off by default:
+ *               a window popping up while the creator works gets in their way.
  *
  * Needs: Node 18 or newer, `npm install` once in this folder, and Google Chrome installed.
  * Set CHROME_PATH to a Chrome or Chromium executable if yours is somewhere unusual.
@@ -40,9 +44,12 @@ const fps = Number(option('fps', '24'));
 if (!(width > 0 && height > 0 && fps > 0)) { console.error('--size must look like 1280x720 and --fps must be a number'); process.exit(2); }
 
 fs.mkdirSync(outDir, { recursive: true });
-// A real, off-screen window keeps the graphics card, so a take takes seconds. Headless Chrome falls
-// back to software drawing and takes minutes.
-const launch = { headless: false, args: ['--window-position=-2600,0', '--ignore-gpu-blocklist'] };
+// Hidden by default: Chrome runs with no window at all, still asked to use the graphics card. --window
+// brings back a real off-screen window, for a machine where hidden Chrome draws too slowly.
+const useWindow = rest.includes('--window');
+const launch = useWindow
+  ? { headless: false, args: ['--window-position=-2600,0', '--ignore-gpu-blocklist'] }
+  : { headless: true, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=metal'] };
 if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH; else launch.channel = 'chrome';
 const browser = await chromium.launch(launch).catch((error) => {
   console.error(`Could not start Chrome (${error.message.split('\n')[0]}). Install Google Chrome, or set CHROME_PATH to a Chrome or Chromium executable.`);
@@ -60,13 +67,13 @@ const takes = await page.evaluate(() => window.previz.takes());
 if (takes.length !== 1) { console.error(`A previz for one clip has exactly one take; this page has ${takes.length}.`); await browser.close(); process.exit(1); }
 
 const started = Date.now();
-const encoded = await page.evaluate(async ({ no, width, height, fps }) => {
-  const blob = await window.previz.exportTake(no, { width, height, fps, overlay: false });
+const encoded = await page.evaluate(async ({ no, width, height, fps, labels }) => {
+  const blob = await window.previz.exportTake(no, { width, height, fps, overlay: false, labels });
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let text = '';
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(text);
-}, { no: takes[0].no, width, height, fps });
+}, { no: takes[0].no, width, height, fps, labels: rest.includes('--labels') });
 const file = path.join(outDir, `${name}.mp4`);
 fs.writeFileSync(file, Buffer.from(encoded, 'base64'));
 console.log(`${file}  ${(fs.statSync(file).size / 1e6).toFixed(1)} MB  ${((Date.now() - started) / 1000).toFixed(1)} s  (${takes[0].t1 - takes[0].t0} s of film)`);

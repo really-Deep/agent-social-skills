@@ -34,7 +34,7 @@ A story file is one ES module, `story.js`, whose default export is `function (ki
 - `a.visible = [[t0,t1]]`: on stage only then.
 - Sitting, crouching and kneeling: pass `sit: 'chair' | 'stool' | 'slouch' | 'legsUp' | 'floor' | 'crouch' | 'kneel'` (and `seat`, the seat height in metres) when the person is made, or set `a.body.sit` from `update(t)` the moment they sit. Set it back to `null` and they walk again. Put a real chair, stool or bench under every seated person.
 
-Figures only walk, stand, sit and turn. Leave `a.poses` empty: arm gestures in a previz get copied literally by whatever follows it.
+Figures walk, stand, sit and turn. A person who is speaking gets `a.poses.push([t0, t1, 'talk'])` for each line (and `'point'` where the story has them point); the first matching stretch wins, so push points first. Leave everyone else's poses empty: stray gestures get copied literally by whatever follows the previz.
 
 ## The spec you return
 

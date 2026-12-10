@@ -9,9 +9,10 @@
  *
  * Options: { name, color, height=1.75, rifle: null (default, no prop)|'standard'|'heavy', pack: bool,
  *            sit, seat=0.5, feet=1.0 }
- * Walking, standing, sitting and turning need no pose. The arm poses (radio, reload, point, press,
- * shove, sip, toast, lookbackR, lookbackL) exist, but a previz for a clip leaves them out: figures
- * walk, stand, sit and turn, with no arm gestures.
+ * Walking, standing, sitting and turning need no pose. 'lookUp' tips the head back to look overhead;
+ * 'bend' bends a person over, hands near the knees; 'duck' dips head and shoulders low. Arm poses: 'talk' (both hands moving the way a
+ * speaker explains) and 'point' are for a person who is speaking; radio, reload, press, shove, sip, toast,
+ * lookbackR and lookbackL stay out of a clip's previz unless the clip's story has that exact action.
  *
  * Sitting. Why: a seated person used to be a standing figure sunk into the floor, which
  * reads as nothing at all, and nobody watching can tell how the person sits. `sit`
@@ -115,6 +116,8 @@ export default {
       if (!b.gun) for (const arm of b.arms) { arm.rotation.set(0.55 - lean, 0, 0); arm.userData.elbow.rotation.x = 0.9; }
     }
     const poses = new Set(String(pose || '').split('+'));
+    // 'lookUp': head tipped back to look at a ceiling or something overhead; every other moment it is level.
+    b.head.rotation.x = poses.has('lookUp') ? -0.65 : 0;
     if (poses.has('lookbackR')) b.upper.rotation.y = -1.1;
     if (poses.has('lookbackL')) b.upper.rotation.y = 1.1;
     if (poses.has('sip')) { b.arms[1].rotation.set(1.15, 0, -0.25); b.arms[1].userData.elbow.rotation.x = 2.1; }
@@ -123,6 +126,17 @@ export default {
     if (poses.has('reload')) { b.gun.rotation.x = 1.25; b.arms[0].rotation.x = 0.5; b.arms[0].userData.elbow.rotation.x = 1.3 + Math.abs(Math.sin(t * 9)) * 0.4; }
     if (poses.has('point')) { b.arms[1].rotation.set(1.6, 0, 0); b.arms[1].userData.elbow.rotation.x = 0; b.gun && (b.gun.rotation.x = 0.9); }
     if (poses.has('press')) { b.arms[1].rotation.set(1.45, 0, 0); b.arms[1].userData.elbow.rotation.x = 0.2; b.gun && (b.gun.rotation.x = 1.0); }
+    // 'talk': both hands moving in front of the body the way a speaker explains, never the same twice in a row.
+    // Upper arms stay near the body; the forearms lift a little and move slowly, the way people talk with their hands.
+    if (poses.has('talk')) b.arms.forEach((arm, i) => { const s = Math.sin(t * 1.6 + i * 2.1); arm.rotation.set(0.12 + 0.08 * s, 0, (i ? -1 : 1) * 0.08); arm.userData.elbow.rotation.x = 0.75 + 0.22 * Math.sin(t * 1.9 + i * 1.3); });
+    // 'glanceL' / 'glanceR': shoulders and head turn a little toward someone on that side while the hips keep
+    // facing the way the person walks, for looking at someone beside you without walking sideways.
+    // 'bend': bent over, hands near the knees, catching breath or coughing.
+    if (poses.has('bend')) { b.upper.rotation.x = 0.75; for (const arm of b.arms) { arm.rotation.set(0.35, 0, 0); arm.userData.elbow.rotation.x = 0.25; } }
+    // 'duck': head and shoulders dipped low, mid-stride, under something swinging overhead.
+    if (poses.has('duck')) { b.upper.rotation.x = 0.95; }
+    if (poses.has('glanceL')) b.upper.rotation.y = 0.38;
+    if (poses.has('glanceR')) b.upper.rotation.y = -0.38;
     if (poses.has('shove')) { for (const arm of b.arms) { arm.rotation.set(1.5, 0, 0); arm.userData.elbow.rotation.x = 0.1; } b.gun && (b.gun.rotation.x = 1.1); }
     if (b.muzzle) {
       const on = !!fire && ((t - fire[0]) % shotGap) < shotGap * 0.45;
