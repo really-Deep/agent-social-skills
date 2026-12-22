@@ -1,11 +1,18 @@
 ---
 name: agent-social-previz
-description: Make a previz, a rough 3D camera rehearsal of one Agent Social clip, on your own machine, to upload in the studio chat so the clip's camera follows it. Your agent reads the clip through the Agent Social connector, builds the place and the people as plain coloured 3D figures, moves one continuous camera through it, checks the result frame by frame, and exports a silent mp4 the length and shape of the clip. Use it when the creator asks for a previz, a camera rehearsal, a 3D blocking of a clip, or says "make a previz for chapter 2, clip 1".
+description: Make a previz, a rough 3D camera rehearsal of one Agent Social clip, on your own machine, to upload in the studio chat so the clip's camera follows it. Your agent reads the clip through the Agent Social connector, builds the place, puts one plain coloured post where each person is, moves one continuous camera through it, checks the result frame by frame, and exports a silent mp4 the length and shape of the clip. Use it when the creator asks for a previz, a camera rehearsal, a 3D blocking of a clip, or says "make a previz for chapter 2, clip 1".
 ---
 
 # Agent Social previz
 
-A previz is a short silent video of a clip made from plain 3D stand-ins: the place built to match the clip's pictures, each person a coloured figure, and one camera that moves through it. The creator uploads it in the studio chat and the clip's camera follows it. You make it here, on the creator's own machine; nothing is rendered on a server and nothing costs anything.
+A previz is a short silent video of a clip made from plain 3D stand-ins: the place built to match the clip's pictures, each person a plain coloured post with a white arrow for the way they face, and one camera that moves through it. The creator uploads it in the studio chat.
+
+**Choose one way for each clip, before you build:**
+
+- **Follow** (the usual choice): the previz camera is the film's camera, in one unbroken move. Use it for walking, talking, a chase, a reveal or a fight in one place.
+- **Own cuts:** the clip's script chooses the shots, and the previz only shows where things are. Use it for a jump in time or place, for two scenes running side by side, for a fast string of close-ups, for a trailer, or for a surprise that needs a sudden cut.
+
+The test: could one great camera move show this? Yes means Follow. Never mix the two in one clip. You make it here, on the creator's own machine; nothing is rendered on a server and nothing costs anything.
 
 This skill makes the previz. It does not render the clip, and it never changes the creator's account: reading through the connector is free, and the only thing the creator does afterwards is upload one file.
 
@@ -42,31 +49,72 @@ Make a new folder for this clip, for example `previz-ch2-clip1/`, and copy into 
 
 - `engine/index.template.html` as `index.html`
 - `engine/previz-engine.js`
-- `rigs/humanoid.js` into a `rigs/` folder in the working folder
-- a new `story.js`, which is the only file you write. Start from `examples/cafe-chat/story.js` and read `reference/story-api.md` first.
+- a new `rigs/post.js` with the post below, in a `rigs/` folder in the working folder
+- a new `story.js`, your story file. Start from `examples/cafe-chat/story.js` and read `reference/story-api.md` first. The example uses a jointed figure: import `post` from `./rigs/post.js` instead of `humanoid`, and pass `post` to `actor`. You also need its `rigs/humanoid.js` only if you run the example itself.
+
+```js
+// rigs/post.js: one plain post for a person, with a white arrow for the way they face.
+export default {
+  name: 'post', kind: 'human', description: 'Plain post with a face-height arrow.',
+  build(kit, { color, height = 1.75, sit = null, seat = 0.5, lie = false }) {
+    const { THREE } = kit;
+    const root = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1, 24),
+      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.2 }));
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 16),
+      new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+    body.castShadow = true;
+    root.add(body, arrow);
+    return { root, post: body, nose: arrow, height, sit, seat, lie };
+  },
+  animate(b) {
+    const h = b.sit ? b.height * 0.5 : b.height;   // sitting: the post is cut to sitting height
+    const base = b.sit ? b.seat : 0;
+    b.post.scale.y = h;
+    if (b.lie) {                                   // lying: the post lies down, the arrow points up
+      b.post.rotation.x = Math.PI / 2;
+      b.post.position.set(0, 0.16, 0);
+      b.nose.rotation.x = 0;
+      b.nose.position.set(0, 0.45, -b.height * 0.4);
+    } else {
+      b.post.rotation.x = 0;
+      b.post.position.set(0, base + h / 2, 0);
+      b.nose.rotation.x = -Math.PI / 2;            // the arrow points to the front
+      b.nose.position.set(0, base + h - 0.15, -0.28);
+    }
+  },
+};
+```
 
 ### 3. Build the place and the people
 
 - **The place** is laid out from the clip's pictures, never from convenience: the door is where the picture shows it, the counter is on the side the picture shows. Write the layout (metres, front is -z) in the file header before placing anything. Fill it so it reads as a lived-in place, not an empty box: furniture, signs, shelves, plants, windows.
-- **The people** are plain figures from `rigs/humanoid.js`, **one distinct saturated colour per person**, so who is who can be named later. Match each person's height to the others'. Every extra figure is either a named person in the clip or is left out.
-- **Real postures.** Anyone who sits, crouches or kneels in the clip does so for real (`sit: 'chair'`, `'stool'`, `'slouch'`, `'legsUp'`, `'floor'`, `'crouch'`, `'kneel'`), with a real chair, stool or bench under them.
+- **The people are posts, never bodies.** One post for each person, as tall as they are, in one bright colour that nobody else has and nothing in the place has, never the colour of their clothes. Passers-by are all grey. Keep the same colours in every clip of the film. No arms, legs, faces, clothes or poses.
+- **Sitting** is a post cut to sitting height (`sit: 'chair'` and `seat`) on a real chair or bench. **Lying** is a post lying down (`lie: true`). An animal is a lying post as long as the animal, its arrow at the head. A vehicle is a plain box on wheels.
+- **Things people handle** (a door, a lever, a big prop) are real objects and move at the right second. A small thing disappears from the previz when it is picked up.
 - **Staging comes from the clip's pictures and story.** People stand and move where the pictures put them. Never bend the staging to suit the camera.
 
 ### 4. Stage the movement
 
-- Figures **walk, stand, sit and turn**. A person who is **speaking** moves their hands (`'talk'` pose while they speak, `'point'` where the story has them point) and may walk a few natural steps; nobody stands frozen through a speech. Everyone else keeps their arms still: no waving, shoving or reaching. Someone looking at a person beside them **while walking** turns only shoulders and head a little (`'glanceL'` / `'glanceR'`), never the whole body.
-- Real speed: people walk at about 1.2 to 1.4 metres a second. Work out each walk from the distance and the time it takes.
+- A post only shows **where** a person is, **which way** they face, and **how fast** they really move. What their body does is written in the clip's words, not built here. Give no `poses`.
+- Real speeds: a walk is about 1.4 metres a second, a run about 4. Work out each move from the distance and the time it takes.
 - Nobody stands shoulder to shoulder in a row. People set off one after another and walk in a loose, staggered group.
 - Turns take time: set `turnTime: 0.8` in the spec so every turn eases round instead of snapping.
+- What happens in the script at a second happens in the previz at that second.
 - The previz lasts **exactly the clip's length** in seconds (`duration`, and the one take's `t1`).
 
 ### 5. Write one continuous camera
 
+**Treat it as the film's own camera.** For every moment, write what the viewer should feel or notice, then choose the place, height, lens and speed for that: low behind a person to make a hall huge, close past a shoulder when somebody is cornered, a slow pull back when somebody is left alone, alongside the runner in a chase.
+
+- **While somebody speaks, the camera stands almost still** on the face that matters, with everybody who matters in the picture. It moves when somebody moves or something new has to be seen, and then it rests.
+- **Try three really different moves,** look at them side by side, and keep the best.
+- **Light every wall the camera sees.** What the previz hides in the dark, the film invents.
 - **One camera path per clip, no cuts.** Write it as moments `{t, pos, look, mm}` in the spec's camera list; it travels between them.
 - **A speaker and someone answering from a crowd are separate clips.** When a scene goes from a speaker on a stage to a person in an audience and back, each is its own clip: a clip of the speaker shows only the speaker, a clip of the person asking is one close shot of them alone (6 to 7 seconds). Never pan across a crowd: every frame of seats the video model has to invent is a chance for the people in them to change.
-- **Keep the whole subject in frame.** A speaker's shot shows their full body, the whole stage and the whole screen or prop behind them, at its real size; nothing is cropped at the edges.
+- **Keep what matters in frame.** When a stage, screen or big prop is the point, show all of it at its real size.
 - When there is a previous clip, the **first moment is exactly the previous clip's last frame**: same position, same direction, same lens. Hold it for about half a second, then move.
-- A calm camera: a 30-second clip has about four or five positions, with slow moves (about half a metre a second). It changes **distance and height**; it never spins, never swings half a circle in a second, never rushes, and it does not visit every view the clip mentions.
+- A calm camera: a 30-second clip has about four or five positions, with slow moves (about half a metre a second; faster only when size, danger or a chase is the point). It changes **distance and height**; it never spins, never swings half a circle in a second, never rushes, and it does not visit every view the clip mentions.
 - Keep the path clear of walls, furniture and people.
 - Matching the shape: for a vertical film use a wider lens (about 20 to 26 mm) so the room still reads.
 
@@ -97,7 +145,7 @@ A few still frames will pass a movement that is stiff or wrong. Cut the video in
 ffmpeg -i out/previz-ch2-clip1.mp4 -vf "fps=4,scale=320:-2,tile=8x5" out/sheet-%02d.png
 ```
 
-Look for: anyone **walked through** (a figure passing through furniture or each other), **snapping turns** (a figure facing a new way from one frame to the next), **fast swings** (the camera sweeping a large angle in a second), and a camera that ends up inside something. Confirm there are no cuts:
+Look for: anyone **walked through** (a post passing through furniture or another post), **snapping turns** (an arrow facing a new way from one frame to the next), **fast swings** (the camera sweeping a large angle in a second), and a camera that ends up inside something. Confirm there are no cuts:
 
 ```bash
 ffmpeg -i out/previz-ch2-clip1.mp4 -vf "select='gt(scene,0.30)',showinfo" -f null - 2>&1 | grep pts_time
@@ -111,17 +159,17 @@ Show the creator the page (the link on localhost) and the sheets, and say in a l
 
 > use this as the previz for chapter 2, clip 1
 
-Add "follow it loosely" when the faces and the dialogue matter more than the exact camera path; **following it exactly is the default**. Say only that the previz guides the clip's camera. Do not describe anything about how it is used beyond that.
+Then they say which way they chose: "follow the 3D camera" for a Follow clip, or "use it for the place only, with the script's own shots" for Own cuts. Also give them the list of who is who ("the orange post is Mia"). If the studio answers that it cannot do the chosen way, tell them what it said. Do not describe anything about how the file is used beyond that.
 
 ## The rules in one place
 
+- Follow or Own cuts, chosen for each clip. Never both.
 - One camera path per clip, no cuts; speaker and crowd asker are separate clips, never a pan across the crowd.
 - Start exactly on the previous clip's last frame when there is one.
-- One distinct colour per person; real sitting, crouching and kneeling.
-- Figures walk, stand, sit and turn; a speaker also moves their hands and may walk a few steps.
+- People are plain posts, one colour each from orange, blue, pink, green, yellow, purple, red, cyan or brown, never their clothes' colour, grey for passers-by, with a white arrow. No arms, legs or poses.
 - Staging from the clip's pictures, never bent to suit the camera.
 - Real speed; the clip's exact length; the film's shape.
-- Calm camera: distance and height change, no spin, no rush.
+- The previz camera is the film's camera: still while people talk, moving for a reason, three tries, every wall lit.
 - Serve with `python3 -m http.server`, never `file://`.
 - Check at four frames a second before showing anyone.
 - Silent export, then the creator uploads it in the studio chat and names the clip.

@@ -63,7 +63,12 @@ Reading and watching are free. The studio's work — rendering, new pictures, mu
 
 ## Make a previz of a clip
 
-The second skill, `agent-social-previz`, makes a **previz**: a rough 3D camera rehearsal of one clip, built on your own machine from the clip's story and pictures, and exported as a silent mp4 in the clip's length and shape. You upload it in the studio chat and the clip's camera follows it. It needs Node, Google Chrome and ffmpeg, and costs nothing to make.
+The second skill, `agent-social-previz`, makes a **previz**: a rough 3D camera rehearsal of one clip, built on your own machine from the clip's story and pictures, and exported as a silent mp4 in the clip's length and shape.
+
+- **People are plain posts,** one bright colour each, with a white arrow that shows which way they face. The post says where someone is and how fast they move. What they do with their body stays in the clip's words.
+- **The previz camera can be the film's camera.** Choose **Follow** and the camera moves like your previz from start to end. Choose **Own cuts** and the script picks the shots, while the previz shows where things are. Use Own cuts for a jump to another place or time, two places at once, a quick row of close pictures, a montage, or a hard-cut joke or shock.
+
+You upload the file in the studio chat and say which of the two you want. It needs Node, Google Chrome and ffmpeg, and costs nothing to make.
 
 - "Make a previz for chapter 2, clip 1 of my episode."
 

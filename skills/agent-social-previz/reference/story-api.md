@@ -22,7 +22,7 @@ A story file is one ES module, `story.js`, whose default export is `function (ki
 | `interiorLight(color,intensity,dist,x,y,z)` | A light that shines only while the camera is indoors (`isInside`). |
 | `hingedDoor({x,y,z,width,axis,dir,keys,openAngle,mat})` | A door; `keys` = [[t, 0..1 open]]. |
 | `stairwell({x0,z0,length,width,floorH,floors,doorFloors})` | A switchback stair; returns `{route, sFloor(n), top}`. |
-| `actor(rig, opts)` | A person built from a rig in `rigs/`. opts: `key`, `name`, `color`, `tag`, `height`, `sit`, `seat`, `label:false`. |
+| `actor(rig, opts)` | A person built from a rig. For a clip's previz use the post in `SKILL.md` step 2 (`rigs/post.js`). opts: `key`, `name`, `color`, `tag`, `height`, `sit`, `seat`, `label:false`. |
 | `Route(points).drive(track,t0,t1,{lag,side,steps})` | Walk a path of `[x,y,z]` points between two times; `lag` and `side` stagger a follower. |
 | `M.*` | Shared materials: asphalt, concrete, wallPale, floorPolished, glass, metal, door and more. For anything else use `new THREE.MeshStandardMaterial({ color })`. |
 | `windowTexture`, `skylineTexture`, `labelTexture`, `canvasTex`, `hash`, `V`, `THREE` | Textures and helpers. |
@@ -32,9 +32,8 @@ A story file is one ES module, `story.js`, whose default export is `function (ki
 - `a.track.add(t,x,y,z)`: positions over time, linear between keys. Repeat a key to hold still. y is the floor under the feet, even when seated.
 - `a.faces.push([t0,t1,target])`: look at a point `[x,z]` or at another person's key. With `turnTime` set, the turn is eased.
 - `a.visible = [[t0,t1]]`: on stage only then.
-- Sitting, crouching and kneeling: pass `sit: 'chair' | 'stool' | 'slouch' | 'legsUp' | 'floor' | 'crouch' | 'kneel'` (and `seat`, the seat height in metres) when the person is made, or set `a.body.sit` from `update(t)` the moment they sit. Set it back to `null` and they walk again. Put a real chair, stool or bench under every seated person.
-
-Figures walk, stand, sit and turn. A person who is speaking gets `a.poses.push([t0, t1, 'talk'])` for each line (and `'point'` where the story has them point); the first matching stretch wins, so push points first. Leave everyone else's poses empty: stray gestures get copied literally by whatever follows the previz.
+- People in a clip's previz are posts (`SKILL.md` step 2). Sitting: pass `sit: 'chair'` and `seat` (the seat height in metres) so the post is cut to sitting height on a real chair; a story can also set `a.body.sit` from `update(t)` the moment they sit, and back to `null` when they rise. Lying: `lie: true`.
+- Give no `poses`. What a body does is written in the clip's words. A post shows place, facing and real speed only (a walk about 1.4 metres a second, a run about 4).
 
 ## The spec you return
 
@@ -57,7 +56,7 @@ Figures walk, stand, sit and turn. A person who is speaking gets `a.poses.push([
 
 ## The camera: one path, no cuts, ever
 
-- Write `camera` as moments `{t, pos, look, mm}` in time order. The camera travels between them, easing in and out, turning as a pan and tilt. Two moments in a row with the same `pos` and `look` hold still.
+- Write `camera` as moments `{t, pos, look, mm}` in time order. The camera travels between them, easing in and out, turning as a pan and tilt. Two moments in a row with the same `pos` and `look` hold still; hold it nearly still while somebody speaks.
 - `shots` only name stretches of time (the page's slate and timeline). Their `a` and `b` are not used for the picture. Put the same view in `a` and `b`.
 - When the clip has a previous clip, the first moment is exactly the previous clip's last camera: same position, same direction, same lens. Hold it for a beat (about 0.6 s) before moving.
 - A 30-second clip gets about four or five positions. Slow moves: a push of about half a metre a second, a walk followed at walking pace. Change distance and height; never spin, never swing half a circle in a second, never rush.
