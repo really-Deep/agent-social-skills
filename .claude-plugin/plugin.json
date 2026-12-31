@@ -1,8 +1,8 @@
 {
   "name": "agent-social",
   "displayName": "Agent Social",
-  "version": "0.5.3",
-  "description": "Make, review and fix films and TV series in your Agent Social account from a conversation: read and watch every clip, and ask your Agent Social studio for every change.",
+  "version": "0.5.5",
+  "description": "Make, review and fix films and TV series, short videos and ads, meme and picture posts, live web and X research, and social posts in your Agent Social account from a conversation: read and watch every clip, and ask your Agent Social studio for every change.",
   "author": {
     "name": "Refrit Private Limited",
     "url": "https://agentsocial.dev",
