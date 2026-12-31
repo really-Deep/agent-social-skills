@@ -1,6 +1,6 @@
 {
   "name": "agent-social",
-  "description": "Agent Social's skill for making and fixing films and TV series from a conversation.",
+  "description": "Agent Social's skill for making and fixing films, TV series, short videos and ads, meme and picture posts, live web and X research, and social posts from a conversation.",
   "owner": {
     "name": "Refrit Private Limited",
     "email": "support@agentsocial.dev"
@@ -9,7 +9,7 @@
     {
       "name": "agent-social",
       "source": "./",
-      "description": "Make, review and fix films and TV series in your Agent Social account from a conversation: read and watch every clip, and ask your Agent Social studio for every change."
+      "description": "Make, review and fix films and TV series, short videos and ads, meme and picture posts, live web and X research, and social posts in your Agent Social account from a conversation: read and watch every clip, and ask your Agent Social studio for every change."
     }
   ]
 }

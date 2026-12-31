@@ -16,7 +16,7 @@ Agent Social is a complete AI film and TV series studio inside a chat. Tell it a
 - 🗣️ **Adds dialogue, voices, music and subtitles**, then joins it all into one finished episode you can download and post.
 - 📺 **Carries a series on.** Episode 2 starts straight from the last shot of Episode 1, with the same cast and world.
 
-**Made with it:** *OVERCLOCK*, a sci-fi monster series set in India, every episode made by one person with no camera, crew or actors. Watch it at https://agentsocial.dev/overclock?utm_source=skills
+**Made with it:** Full multi-episode films, animated shorts, vertical ads and recurring series built end to end by a single creator with no camera, crew or actors. See examples at https://agentsocial.dev/?utm_source=skills
 
 **Ask for anything, in plain words:**
 
